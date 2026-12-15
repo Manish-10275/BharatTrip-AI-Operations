@@ -59,7 +59,7 @@
         </div>
         <div class="topbar-actions">
           <span class="tag tag-accent" id="sync-status-pill">Reconciled 749 Unique Refunds</span>
-          <button class="btn btn-sm" id="btn-top-gemini" title="Connect optional Gemini 2.5 Flash API key">AI: Offline NLP (Connect Gemini)</button>
+          <span class="tag tag-muted" id="ai-backend-pill">AI: Policy NLP Engine</span>
           <button class="btn btn-primary btn-sm" onclick="switchView('intake')">+ Parse Informal Request</button>
           <button class="btn btn-sm" onclick="exportUnifiedCsv()">Export Clean Ledger CSV</button>
         </div>
@@ -280,8 +280,8 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <h3 class="card-title">Live .xlsx Ingestion &amp; Optional Gemini API</h3>
-                  <p class="card-sub">Drop a new Excel extract to re-run reconciliation, or connect a Gemini API key</p>
+                  <h3 class="card-title">Live .xlsx Ingestion &amp; Clean Export</h3>
+                  <p class="card-sub">Drop a new Excel extract to re-run reconciliation, or export normalized datasets</p>
                 </div>
               </div>
 
@@ -293,15 +293,9 @@
               <div id="xlsx-upload-status" style="margin-top:8px;font-size:12px;font-weight:600;"></div>
 
               <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
-
-              <label style="font-size:12px;font-weight:700;display:block;margin-bottom:5px;">Optional Gemini API Key (session-only, enhances Intake &amp; Reply drafting)</label>
-              <div style="display:flex;gap:8px;">
-                <input type="password" id="gemini-key-input" placeholder="AIza... (leave blank for offline deterministic AI)" style="flex:1;" />
-                <button class="btn btn-sm" id="btn-save-key">Save Key</button>
+              <div class="callout" style="margin-bottom:12px;">
+                <strong>Backend AI Engine:</strong> <span id="backend-ai-info">Checking Groq backend connection...</span>
               </div>
-              <div id="gemini-key-status" style="font-size:11.5px;color:var(--text-soft);margin-top:5px;">Using built-in deterministic NLP + reconciliation engine (100% offline &amp; grounded).</div>
-
-              <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn btn-primary btn-sm" onclick="exportUnifiedCsv()">Download Unified Ledger (CSV)</button>
                 <button class="btn btn-sm" onclick="exportEscalationsCsv()">Download Triage Escalations (CSV)</button>
@@ -321,6 +315,7 @@
 
   <script src="data.js"></script>
   <script src="xlsx_lite.js"></script>
+  <script src="config.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

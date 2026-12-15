@@ -31,8 +31,15 @@
     }[c]));
   }
 
-  function getGeminiKey() {
-    return sessionStorage.getItem("bt_gemini_key") || "";
+  let backendAiStatus = { ready: false, model: "llama-3.3-70b-versatile", checked: false };
+
+  function getBackendEndpoint() {
+    if (window.BHARATTRIP_API_URL) return window.BHARATTRIP_API_URL;
+    if (location.protocol === "http:" || location.protocol === "https:") {
+      if (location.hostname.endsWith("github.io")) return "";
+      return "/api/ai";
+    }
+    return "";
   }
 
   function rebuildModel() {
@@ -547,78 +554,61 @@
     return `Hi ${agent} team,\n\nWe received your follow-up (${e.escId}${e.refId ? ", Ref " + e.refId : ""}) regarding: "${e.complaint}". Because this request arrived outside our central portal queue, it was missing a tracked reference ID.\n\nWe have now logged it under ${e.refId || "a newly assigned tracking ID"} and routed it to our reconciliation desk for an update within 24 hours.\n\nBest regards,\nBharatTrip RefundOps`;
   }
 
-  async function callGeminiOptional(promptText, wantJson) {
-    const key = getGeminiKey();
-    if (!key) return null;
+  async function probeBackendAI() {
+    const ep = getBackendEndpoint();
+    const topPill = document.getElementById("ai-backend-pill");
+    const modeLbl = document.getElementById("ai-mode-label");
+    const infoEl = document.getElementById("backend-ai-info");
+    if (!ep) {
+      backendAiStatus = { ready: false, model: "", checked: true };
+      if (topPill) topPill.textContent = "AI: Policy NLP (Local/Offline)";
+      if (infoEl) infoEl.textContent = "Static mode active. Launch via Launch_GUI.bat or deploy on Vercel with GROQ_API_KEY for live Groq Llama 3.3 70B.";
+      return;
+    }
     try {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
-      const payload = { contents: [{ parts: [{ text: promptText }] }] };
-      if (wantJson) payload.generationConfig = { responseMimeType: "application/json" };
-      const resp = await fetch(url, {
+      const resp = await fetch(ep, { method: "GET" });
+      if (!resp.ok) throw new Error("HTTP " + resp.status);
+      const data = await resp.json();
+      backendAiStatus = { ready: Boolean(data.configured), model: data.model || "llama-3.3-70b-versatile", checked: true };
+      if (backendAiStatus.ready) {
+        if (topPill) {
+          topPill.textContent = "AI: Groq Llama 3.3 70B ✓";
+          topPill.className = "tag tag-ok";
+        }
+        if (modeLbl) modeLbl.textContent = "Groq Llama 3.3 70B (Backend)";
+        if (infoEl) infoEl.textContent = `Connected to Groq backend (${backendAiStatus.model}). API key stays securely on server.`;
+      } else {
+        if (topPill) {
+          topPill.textContent = "AI: Policy NLP (Set Backend Key)";
+          topPill.className = "tag tag-warn";
+        }
+        if (infoEl) infoEl.textContent = "Backend reachable, waiting for GROQ_API_KEY environment variable.";
+      }
+    } catch {
+      backendAiStatus = { ready: false, model: "", checked: true };
+      if (topPill) topPill.textContent = "AI: Policy NLP Engine";
+      if (infoEl) infoEl.textContent = "Backend unavailable; using built-in deterministic NLP + policy engine.";
+    }
+  }
+
+  async function callBackendAI(promptText, wantJson) {
+    const ep = getBackendEndpoint();
+    if (!ep) return null;
+    try {
+      const resp = await fetch(ep, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ prompt: promptText, wantJson: Boolean(wantJson) })
       });
       if (!resp.ok) return null;
       const data = await resp.json();
-      const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+      const txt = data?.content || null;
       if (!txt) return null;
       return wantJson ? JSON.parse(txt) : txt;
     } catch {
       return null;
     }
   }
-
-  function updateGeminiBadge() {
-    const hasKey = !!getGeminiKey();
-    const topBtn = document.getElementById("btn-top-gemini");
-    const modeLbl = document.getElementById("ai-mode-label");
-    if (topBtn) {
-      topBtn.textContent = hasKey ? "AI: Gemini 2.5 Flash ✓" : "AI: Offline NLP (Connect Gemini)";
-      topBtn.classList.toggle("btn-ok", hasKey);
-    }
-    if (modeLbl) {
-      modeLbl.textContent = hasKey ? "Gemini 2.5 Flash + Policy Engine" : "Hybrid AI Engine Ready";
-    }
-  }
-
-  window.openGeminiDrawer = function () {
-    const current = getGeminiKey();
-    document.getElementById("drawer-body").innerHTML = `
-      <button class="drawer-close" onclick="closeDrawer()">Close ✕</button>
-      <h2 style="margin:0 0 6px;color:var(--navy);">AI Engine Configuration (Hybrid Architecture)</h2>
-      <p style="font-size:12.5px;color:#475569;margin-bottom:14px;">
-        <strong>Why Hybrid AI?</strong> Rupee math, deduction rules, and cross-tracker reconciliation always run deterministically so the tool never hallucinates payout amounts. Connect a <strong>Gemini 2.5 Flash</strong> key below for live LLM extraction, Hinglish translation, and tone polishing (stored in browser <code>sessionStorage</code> only).
-      </p>
-      <label style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">Google Gemini API Key</label>
-      <div style="display:flex;gap:8px;margin-bottom:10px;">
-        <input type="password" id="drawer-gemini-key" value="${escHtml(current)}" placeholder="AIza..." style="flex:1;" />
-        <button class="btn btn-primary btn-sm" id="btn-drawer-save-key">Save &amp; Activate</button>
-        <button class="btn btn-sm" id="btn-drawer-clear-key">Clear</button>
-      </div>
-      <div id="drawer-gemini-msg" style="font-size:12px;color:var(--ok);font-weight:600;">
-        ${current ? "Gemini 2.5 Flash is active for this session." : "Currently running Offline Deterministic NLP + Policy Engine."}
-      </div>
-    `;
-    document.getElementById("drawer-backdrop").classList.add("open");
-    document.getElementById("btn-drawer-save-key").onclick = () => {
-      const k = document.getElementById("drawer-gemini-key").value.trim();
-      const hyInput = document.getElementById("gemini-key-input");
-      if (hyInput) hyInput.value = k;
-      if (k) {
-        sessionStorage.setItem("bt_gemini_key", k);
-        document.getElementById("drawer-gemini-msg").textContent = "Saved! Gemini 2.5 Flash is now active for AI Intake & Escalation Replies.";
-      } else {
-        sessionStorage.removeItem("bt_gemini_key");
-        document.getElementById("drawer-gemini-msg").textContent = "Cleared. Switched back to Offline Deterministic NLP.";
-      }
-      updateGeminiBadge();
-    };
-    document.getElementById("btn-drawer-clear-key").onclick = () => {
-      document.getElementById("drawer-gemini-key").value = "";
-      document.getElementById("btn-drawer-save-key").click();
-    };
-  };
 
   window.openTicketDrawer = function (id) {
     const u = model.unified.find(x => x.id === id);
@@ -724,7 +714,7 @@
 
       <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">
         <strong style="font-size:13px;">AI-Drafted Grounded Agent Reply</strong>
-        <button class="btn btn-sm" id="btn-polish-gemini">Enhance with Gemini API</button>
+        <button class="btn btn-sm" id="btn-polish-ai">Polish Tone with Groq AI</button>
       </div>
       <pre class="draft-box" id="esc-reply-draft">${escHtml(draft)}</pre>
 
@@ -736,19 +726,19 @@
     `;
     document.getElementById("drawer-backdrop").classList.add("open");
 
-    document.getElementById("btn-polish-gemini").onclick = async () => {
-      const key = getGeminiKey();
-      if (!key) {
-        alert("Enter a Gemini API key in 'Data Hygiene & Export' to use live Gemini polishing, or use the grounded reply above directly.");
-        return;
-      }
-      const btn = document.getElementById("btn-polish-gemini");
-      btn.textContent = "Generating...";
-      const aiText = await callGeminiOptional(
-        `Rewrite this B2B travel refund support reply concisely, warmly, and strictly preserving every exact rupee figure, ticket ID, and date:\n\n${draft}`
+    document.getElementById("btn-polish-ai").onclick = async () => {
+      const btn = document.getElementById("btn-polish-ai");
+      btn.textContent = "Generating via Groq...";
+      const aiText = await callBackendAI(
+        `Rewrite this B2B travel refund support reply concisely, warmly, and strictly preserving every exact rupee figure, ticket ID, and date:\n\n${draft}`,
+        false
       );
-      if (aiText) document.getElementById("esc-reply-draft").textContent = aiText;
-      btn.textContent = aiText ? "Enhanced via Gemini ✓" : "Fallback kept";
+      if (aiText) {
+        document.getElementById("esc-reply-draft").textContent = aiText;
+        btn.textContent = "Polished via Groq ✓";
+      } else {
+        btn.textContent = "Grounded Template Kept";
+      }
     };
   };
 
@@ -969,14 +959,13 @@
     document.getElementById("intake-commit-msg").textContent = "";
     document.getElementById("btn-commit-intake").disabled = p.intent.startsWith("Internal") || !!p.existingTicket;
 
-    const gemKey = getGeminiKey();
     let engineUsed = "Offline Deterministic NLP + Policy Engine";
     p.englishSummary = /kya hua|2 hafte|koi jawab/i.test(text)
       ? "Hinglish translated: Asking about BLR-MAA refund status after 2 weeks with no reply."
       : "";
-    if (gemKey) {
+    if (getBackendEndpoint()) {
       const knownAgentsList = Array.from(new Set(model.unified.map(u => u.agent).filter(Boolean))).join(", ");
-      const aiObj = await callGeminiOptional(
+      const aiObj = await callBackendAI(
         `Extract structured JSON from this B2B travel refund message.\nKnown travel agents: ${knownAgentsList}\nVerified tracker context: Ticket=${p.assignedId}, ExistingLedgerStatus=${p.existingTicket ? (p.existingTicket.f ? p.existingTicket.f.payoutStatus : "Missing in Finance") : "Not yet logged"}, ExistingEscalation=${p.existingEsc ? p.existingEsc.escId : "None"}, EstDeduction=${p.estDeduction ?? "unknown"}.\nReturn JSON with exact keys: {"agent":string,"route":string,"amount":number|null,"intent":string,"urgency":"Critical"|"High"|"Normal","englishSummary":string,"reply":string}. Strictly preserve verified numbers/IDs.\nMessage: ${text}`,
         true
       );
@@ -988,7 +977,7 @@
         if (aiObj.urgency) p.urgency = aiObj.urgency;
         if (aiObj.englishSummary) p.englishSummary = aiObj.englishSummary;
         if (aiObj.reply) p.reply = aiObj.reply;
-        engineUsed = "Gemini 2.5 Flash (Structured JSON) + Policy Engine";
+        engineUsed = `Groq ${backendAiStatus.model || "Llama 3.3 70B"} (Backend) + Policy Engine`;
       }
     }
     document.getElementById("intake-engine-tag").textContent = engineUsed;
@@ -1158,20 +1147,6 @@
     refreshAllViews();
   });
 
-  document.getElementById("btn-top-gemini").addEventListener("click", window.openGeminiDrawer);
-
-  document.getElementById("btn-save-key").addEventListener("click", () => {
-    const val = document.getElementById("gemini-key-input").value.trim();
-    if (val) {
-      sessionStorage.setItem("bt_gemini_key", val);
-      document.getElementById("gemini-key-status").textContent = "Gemini API key saved for this browser session. AI Intake & Replies will use Gemini 2.5 Flash.";
-    } else {
-      sessionStorage.removeItem("bt_gemini_key");
-      document.getElementById("gemini-key-status").textContent = "Cleared key. Using built-in deterministic NLP + reconciliation engine.";
-    }
-    updateGeminiBadge();
-  });
-
   // XLSX Drag & Drop
   const dz = document.getElementById("xlsx-dropzone");
   const fi = document.getElementById("xlsx-file-input");
@@ -1209,5 +1184,5 @@
   rawState = cloneData(window.BHARATTRIP_DATA);
   rebuildModel();
   refreshAllViews();
-  updateGeminiBadge();
+  probeBackendAI();
 })();
