@@ -31,7 +31,7 @@
     }[c]));
   }
 
-  let backendAiStatus = { ready: false, model: "llama-3.3-70b-versatile", checked: false };
+  let backendAiStatus = { ready: false, model: "openai/gpt-oss-120b", checked: false };
 
   function getBackendEndpoint() {
     if (window.BHARATTRIP_API_URL) return window.BHARATTRIP_API_URL;
@@ -569,13 +569,13 @@
       const resp = await fetch(ep, { method: "GET" });
       if (!resp.ok) throw new Error("HTTP " + resp.status);
       const data = await resp.json();
-      backendAiStatus = { ready: Boolean(data.configured), model: data.model || "llama-3.3-70b-versatile", checked: true };
+      backendAiStatus = { ready: Boolean(data.configured), model: data.model || "openai/gpt-oss-120b", checked: true };
       if (backendAiStatus.ready) {
         if (topPill) {
-          topPill.textContent = "AI: Groq Llama 3.3 70B ✓";
+          topPill.textContent = `AI: Groq (${backendAiStatus.model}) ✓`;
           topPill.className = "tag tag-ok";
         }
-        if (modeLbl) modeLbl.textContent = "Groq Llama 3.3 70B (Backend)";
+        if (modeLbl) modeLbl.textContent = `Groq ${backendAiStatus.model} (Backend)`;
         if (infoEl) infoEl.textContent = `Connected to Groq backend (${backendAiStatus.model}). API key stays securely on server.`;
       } else {
         if (topPill) {
