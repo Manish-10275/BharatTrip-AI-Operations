@@ -71,7 +71,7 @@ try {
     }
 
     if ($path -eq "/api/ai") {
-      $model = if ($env:GROQ_MODEL) { $env:GROQ_MODEL } else { "llama-3.3-70b-versatile" }
+      $model = if ($env:GROQ_MODEL) { $env:GROQ_MODEL } else { "openai/gpt-oss-120b" }
       if ($req.HttpMethod -eq "GET") {
         Send-Json $res 200 @{ ok = $true; provider = "groq"; model = $model; configured = [bool]$env:GROQ_API_KEY }
         continue
@@ -97,7 +97,7 @@ try {
           $groqPayload = @{
             model = $model
             temperature = 0.2
-            max_tokens = 700
+            max_tokens = 1200
             messages = @(
               @{ role = "system"; content = $sysPrompt },
               @{ role = "user"; content = $prompt }
@@ -107,7 +107,9 @@ try {
           $jsonBody = $groqPayload | ConvertTo-Json -Depth 6
 
           $headers = @{ "Authorization" = "Bearer $($env:GROQ_API_KEY)" }
-          $groqResp = Invoke-RestMethod -Uri "https://api.groq.com/openai/v1/chat/completions" -Method Post -Headers $headers -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($jsonBody))
+          $rawResp = Invoke-WebRequest -Uri "https://api.groq.com/openai/v1/chat/completions" -Method Post -Headers $headers -ContentType "application/json; charset=utf-8" -Body ([System.Text.Encoding]::UTF8.GetBytes($jsonBody)) -UseBasicParsing
+          $utf8Text = [System.Text.Encoding]::UTF8.GetString($rawResp.RawContentStream.ToArray())
+          $groqResp = $utf8Text | ConvertFrom-Json
           $content = $groqResp.choices[0].message.content
           Send-Json $res 200 @{ ok = $true; provider = "groq"; model = $model; content = $content }
         } catch {
