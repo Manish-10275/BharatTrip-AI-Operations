@@ -26,7 +26,7 @@ export default async function handler(req, res) {
   }
 
   const apiKey = process.env.GROQ_API_KEY;
-  const model = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+  const model = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
   if (req.method === "GET") {
     return res.status(200).json({
@@ -63,7 +63,7 @@ export default async function handler(req, res) {
     const payload = {
       model,
       temperature: 0.2,
-      max_tokens: 700,
+      max_tokens: 1200,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: prompt }
