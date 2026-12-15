@@ -1,7 +1,13 @@
 # BharatTrip AI Operations Associate — Submission Package
 
-## How to Run the Prototype (One-Line Note)
-Double-click **`Launch_GUI.bat`** (opens as a desktop app in Microsoft Edge) or open **`prototype/index.html`** directly in any modern browser — no installation or server required.
+## Live Links & How to Run (One-Line Note)
+- **Live Hosted GUI:** https://manish-10275.github.io/BharatTrip-AI-Operations/
+- **GitHub Repository:** https://github.com/Manish-10275/BharatTrip-AI-Operations
+- **Run Locally:** Double-click **`Launch_GUI.bat`** (opens as a desktop app in Microsoft Edge) or open **`prototype/index.html`** directly in any modern browser — no installation or server required.
+
+## Hybrid AI Architecture (Zero Hallucination Risk + BYOK)
+- **Deterministic Core:** Cross-tracker reconciliation, international deduction math (`max(₹1,500, 8%)`), and `>₹20,000` sign-off detection run deterministically so the tool never hallucinates rupee figures.
+- **Gemini 2.5 Flash LLM Layer (Optional BYOK):** Click **`AI: Offline NLP (Connect Gemini)`** in the top header bar to paste a Gemini API key (stored in `sessionStorage` only—never committed to the public repo) for live structured JSON extraction, Hinglish translation, and reply polishing; falls back seamlessly to the built-in NLP + policy engine when no key is set.
 
 ## Contents
 - **`BharatTrip_WriteUp.pdf`** — Concise 2-page PDF write-up (strictly under the 3-page limit) covering Problem Definition, Cross-Tracker Analysis, Operating Model & Trade-Offs, Prototype Overview, 30-Day Metrics, and Explicit Assumptions.
