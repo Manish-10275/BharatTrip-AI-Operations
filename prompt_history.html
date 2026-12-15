@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>AI Prompt History — BharatTrip AI Operations Task</title>
+<style>
+  @page { size: A4; margin: 11mm 13mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Calibri, Arial, sans-serif;
+    color: #0f172a;
+    font-size: 9pt;
+    line-height: 1.38;
+    margin: 0;
+    padding: 0;
+  }
+  .header {
+    border-bottom: 2.5px solid #1f3864;
+    padding-bottom: 7px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .header h1 { margin: 0; font-size: 15pt; color: #1f3864; letter-spacing: -0.01em; }
+  .header .sub { font-size: 8.6pt; color: #475569; margin-top: 2px; }
+  .header .meta { text-align: right; font-size: 8pt; color: #475569; white-space: nowrap; }
+
+  .prompt-card {
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 8px 11px;
+    margin-bottom: 8px;
+    background: #ffffff;
+    page-break-inside: avoid;
+  }
+  .prompt-title {
+    font-size: 9.8pt;
+    font-weight: 700;
+    color: #1f3864;
+    margin: 0 0 5px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .step-tag {
+    font-size: 7.5pt;
+    font-weight: 700;
+    color: #2563eb;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+  blockquote {
+    margin: 0 0 6px;
+    padding: 6px 9px;
+    background: #f8fafc;
+    border-left: 3.5px solid #2563eb;
+    border-radius: 3px;
+    color: #1e293b;
+    font-size: 8.5pt;
+    font-style: italic;
+  }
+  .outcome-lbl {
+    font-size: 8.3pt;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0 0 3px;
+  }
+  ul { margin: 0 0 2px 16px; padding: 0; }
+  li { margin-bottom: 2px; font-size: 8.5pt; }
+  code { background: #f1f5f9; padding: 0.5px 3.5px; border-radius: 3px; font-size: 8pt; }
+  a { color: #2563eb; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>AI Prompt History — BharatTrip AI Operations Task</h1>
+    <div class="sub">Sequential AI workflow used to audit <code>BharatTrip_Refund_Data_final (5).xlsx</code>, design the solution, build &amp; deploy the prototype, and verify outputs.</div>
+  </div>
+  <div class="meta">
+    <strong>Live App:</strong> <a href="https://bharattrip-ai-operations.vercel.app/">bharattrip-ai-operations.vercel.app</a><br/>
+    <strong>Repo:</strong> <a href="https://github.com/Manish-10275/BharatTrip-AI-Operations">Manish-10275/BharatTrip-AI-Operations</a>
+  </div>
+</div>
+
+<div class="prompt-card">
+  <div class="prompt-title"><span>Prompt 1 — Initial Data Extraction &amp; Forensic Schema Audit</span><span class="step-tag">Discovery</span></div>
+  <blockquote>"Inspect <code>BharatTrip_Refund_Data_final (5).xlsx</code> across all four tabs (<code>Read_Me</code>, <code>Support_Tracker</code>, <code>Finance_Tracker</code>, <code>Escalations</code>). Parse Excel serial dates vs. hand-typed text dates, normalize malformed Ticket IDs (<code>RF 1750</code>, <code>rf-1650</code>, <code>(revised)</code>) and free-typed Agent names, identify duplicate rows (exact vs. conflicting amounts), and compute an initial cross-tracker reconciliation."</blockquote>
+  <div class="outcome-lbl">Key AI Findings:</div>
+  <ul>
+    <li>Reconciled 755 Support rows (733 unique IDs) and 689 Finance rows (680 unique IDs) into <strong>749 unique refunds</strong> (664 in both, 69 Support-only, 16 Finance-only).</li>
+    <li>Uncovered <strong>69 "Phantom Closures"</strong> (₹10,80,700) marked <code>Closed</code> in Support with zero record in Finance, jumping from 3–6/mo (Feb–Apr) to 26 in May and 30 in June.</li>
+    <li>Found 22 Support duplicates (7 with ₹500–₹1,000 amount conflicts) and 9 Finance duplicates (₹2,04,600 exposure).</li>
+  </ul>
+</div>
+
+<div class="prompt-card">
+  <div class="prompt-title"><span>Prompt 2 — Deep-Dive Root-Cause Investigation (Why May–June?)</span><span class="step-tag">Forensic Analysis</span></div>
+  <blockquote>"Monthly Support request volume stayed flat (~142–152/mo), yet Escalations climbed from 23 (Mar) and 26 (Apr) to 31 (May) and 75 (Jun), with 85 still Open. Break down the May–June inflection point across: (1) handler-level phantom closures, (2) Finance deduction timing and formula, (3) manager approval thresholds and monthly throughput, and (4) linkage of the 85 Open Escalations back to Support and Finance truth."</blockquote>
+  <div class="outcome-lbl">Key AI Findings:</div>
+  <ul>
+    <li><strong>Handler Anomaly:</strong> Rakesh N. accounted for 30 of 69 phantom closures (43.5%), spiking to 37% of his May–June tickets (23/63).</li>
+    <li><strong>Unwritten Deduction Rule:</strong> Starting <code>2026-05-03</code>, Finance applied <code>max(₹1,500, 8%)</code> exclusively on International sectors (81 rows = ₹1,46,700; Domestic = ₹0), triggering 19 May–June short-pay / two-figure escalations (0 in Mar–Apr).</li>
+    <li><strong>Approval Bottleneck:</strong> 100% of completed payouts &gt;₹20,000 gross required manager sign-off (<code>N. Iyer</code>, <code>S. Bhatt</code>, <code>R. Menon</code>); monthly approvals dropped from 41–51 (Mar–Apr) to 17–18 (May–Jun), leaving 58 June payouts (₹9,80,900) stuck in <code>Pending Payout</code>.</li>
+    <li><strong>"Zombie" &amp; Already-Paid Open Escalations:</strong> 30 of 85 Open Escalations (35.3%) were already marked <code>Refund Done</code> in <code>Finance_Tracker</code> (18 pure status-sync "Zombies" open up to 117 days + 12 paid-net short-pay disputes).</li>
+    <li><strong>Threshold Sensitivity Check:</strong> Tested raising the sign-off gate from ₹20,000 to ₹30,000 — found <code>115/155</code> (<strong>74.2%</strong>) of approved payouts were ≤₹30,000.</li>
+  </ul>
+</div>
+
+<div class="prompt-card">
+  <div class="prompt-title"><span>Prompt 3 — Operating Model Design (No-New-Headcount Constraint)</span><span class="step-tag">Solution Design</span></div>
+  <blockquote>"Design a practical, low-overhead operating model for BharatTrip that keeps headcount flat while eliminating phantom closures, unlogged Email/WhatsApp requests, zombie escalations, and short-payment surprises. Specify the Single Source of Truth, status state machine, and explicit trade-offs between what to automate vs. keep deliberately manual."</blockquote>
+  <div class="outcome-lbl">Outcome:</div>
+  <ul>
+    <li>Defined a single status-locked Refund Ledger where Support cannot manually close tickets (<code>Ready for Finance</code> → Finance <code>Refund Done</code> / <code>Declined</code> auto-closes &amp; notifies agents).</li>
+    <li>Paired AI informal intake (English + Hinglish) and deterministic policy deduction pre-calculation with human execution on bank payouts, supplier checks, &gt;₹30k sign-offs, and VIP exceptions.</li>
+  </ul>
+</div>
+
+<div class="prompt-card">
+  <div class="prompt-title"><span>Prompt 4 — Build Working AI Operations GUI Prototype</span><span class="step-tag">Prototype Build</span></div>
+  <blockquote>"Build a self-contained, zero-install interactive GUI (<code>BharatTrip RefundOps AI</code>) that loads the normalized dataset, runs live cross-tracker reconciliation, visualizes the flat-volume vs. escalation-surge metrics, provides a filterable Reconciliation Ledger with per-ticket inspection drawers, supports 1-click batch resolution of the 18 status-sync 'Zombie' escalations, drafts grounded agent replies, parses messy English/Hinglish informal Email/WhatsApp intake into tracked tickets, and supports drag-and-drop <code>.xlsx</code> re-ingestion and clean CSV/JSON export."</blockquote>
+  <div class="outcome-lbl">Outcome:</div>
+  <ul>
+    <li>Created <code>prototype/index.html</code>, <code>prototype/styles.css</code>, <code>prototype/app.js</code>, <code>prototype/xlsx_lite.js</code>, <code>prototype/data.js</code>, and <code>Launch_GUI.bat</code>.</li>
+  </ul>
+</div>
+
+<div class="prompt-card">
+  <div class="prompt-title"><span>Prompt 5 — Concise 2-Page PDF Write-Up &amp; Verification</span><span class="step-tag">Executive Report</span></div>
+  <blockquote>"Draft a crisp, executive-ready write-up (max 3 pages PDF) covering Problem Definition, Data Analysis &amp; Reconciliation, Solution Design &amp; Trade-Offs, and 30-Day Success Metrics, with all assumptions stated explicitly. Render to PDF and visually inspect every page to verify layout, readability, and 100% numeric accuracy."</blockquote>
+  <div class="outcome-lbl">Outcome:</div>
+  <ul>
+    <li>Generated <code>writeup.html</code> → rendered to 2-page <code>BharatTrip_WriteUp.pdf</code> via headless Microsoft Edge and verified visually.</li>
+  </ul>
+</div>
+
+<div class="prompt-card">
+  <div class="prompt-title"><span>Prompt 6 — End-to-End Audit &amp; Edge-Case Verification</span><span class="step-tag">QA &amp; Hardening</span></div>
+  <blockquote>"Audit every deliverable for numeric consistency and edge-case bugs; test the pure-JS <code>.xlsx</code> parser directly against <code>BharatTrip_Refund_Data_final (5).xlsx</code> and run automated UI flow tests in headless Microsoft Edge."</blockquote>
+  <div class="outcome-lbl">Outcome:</div>
+  <ul>
+    <li>Added RFC 1951 <code>inflateRaw</code> fallback in <code>prototype/xlsx_lite.js</code> (755 / 689 / 155 rows parsed with 0 mismatches), aligned <code>Pending Payout</code> (58) and paid-escalation (18 + 12 = 30) wording, added <code>ESC</code> drawer close, UTF-8 BOM CSV exports, and deterministic ID generation.</li>
+  </ul>
+</div>
+
+<div class="prompt-card">
+  <div class="prompt-title"><span>Prompt 7 — Backend Groq AI Proxy, Vercel Deployment &amp; Final Cross-Check</span><span class="step-tag">Production Deploy</span></div>
+  <blockquote>"Remove user-side API key inputs and wire the app to a backend Groq API proxy (<code>api/ai.js</code> for Vercel serverless + <code>backend/server.ps1</code> for local Windows), keeping <code>GROQ_API_KEY</code> strictly in server environment variables / gitignored <code>.env</code>. Verify active models on the Groq account, deploy to Vercel, route GitHub Pages via <code>prototype/config.js</code>, and cross-check every edge case."</blockquote>
+  <div class="outcome-lbl">Outcome:</div>
+  <ul>
+    <li>Discovered via <code>/openai/v1/models</code> that <code>openai/gpt-oss-120b</code> is the active flagship chat/JSON model on the Groq account and configured it across <code>api/ai.js</code>, <code>backend/server.ps1</code>, and <code>prototype/app.js</code>.</li>
+    <li>Deployed <a href="https://bharattrip-ai-operations.vercel.app/">https://bharattrip-ai-operations.vercel.app/</a> with server-side <code>GROQ_API_KEY</code>, routed GitHub Pages to the Vercel <code>/api/ai</code> endpoint, added policy recalculation after Groq extraction (<code>isIntl</code>, <code>estDeduction</code>, <code>needsManagerApproval</code>), and verified all views and live Groq endpoints end-to-end.</li>
+  </ul>
+</div>
+
+</body>
+</html>
