@@ -56,3 +56,12 @@ This document records the sequence of AI prompts and workflows used to investiga
 
 **Outcome:**
 - Added RFC 1951 `inflateRaw` fallback in `prototype/xlsx_lite.js` (`755 / 689 / 155` rows parsed with `0` mismatches), aligned `Pending Payout` (`58`) and paid-escalation (`18 + 12 = 30`) wording, added `ESC` drawer close, UTF-8 BOM CSV exports, and deterministic ID generation.
+
+---
+
+### Prompt 7 — Backend Groq AI Proxy, Vercel Deployment & Final Cross-Check
+> "Remove user-side API key inputs and wire the app to a backend Groq API proxy (`api/ai.js` for Vercel serverless + `backend/server.ps1` for local Windows), keeping `GROQ_API_KEY` strictly in server environment variables / gitignored `.env`. Verify active models on the Groq account, deploy to Vercel, route GitHub Pages via `prototype/config.js`, and cross-check every edge case."
+
+**Outcome:**
+- Discovered via `/openai/v1/models` that `openai/gpt-oss-120b` is the active flagship chat/JSON model on the Groq account and configured it across `api/ai.js`, `backend/server.ps1`, and `prototype/app.js`.
+- Deployed `https://bharattrip-ai-operations.vercel.app/` with server-side `GROQ_API_KEY`, routed `https://manish-10275.github.io/BharatTrip-AI-Operations/` to the Vercel `/api/ai` endpoint, added policy recalculation after Groq extraction (`isIntl`, `estDeduction`, `needsManagerApproval`), and verified all views and live Groq endpoints end-to-end.
