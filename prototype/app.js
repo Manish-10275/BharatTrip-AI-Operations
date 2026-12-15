@@ -604,7 +604,9 @@
       const data = await resp.json();
       const txt = data?.content || null;
       if (!txt) return null;
-      return wantJson ? JSON.parse(txt) : txt;
+      if (!wantJson) return txt;
+      const clean = txt.replace(/^```(?:json)?\s*|\s*```$/g, "").trim();
+      return JSON.parse(clean);
     } catch {
       return null;
     }
@@ -960,24 +962,34 @@
     document.getElementById("btn-commit-intake").disabled = p.intent.startsWith("Internal") || !!p.existingTicket;
 
     let engineUsed = "Offline Deterministic NLP + Policy Engine";
-    p.englishSummary = /kya hua|2 hafte|koi jawab/i.test(text)
-      ? "Hinglish translated: Asking about BLR-MAA refund status after 2 weeks with no reply."
+    p.englishSummary = /kya hua|2 hafte|koi jawab|paisa|kab/i.test(text)
+      ? `Hinglish detected: Inquiry regarding ${p.route !== "(Unspecified)" ? p.route : "refund"} status / payout timeline.`
       : "";
     if (getBackendEndpoint()) {
       const knownAgentsList = Array.from(new Set(model.unified.map(u => u.agent).filter(Boolean))).join(", ");
       const aiObj = await callBackendAI(
-        `Extract structured JSON from this B2B travel refund message.\nKnown travel agents: ${knownAgentsList}\nVerified tracker context: Ticket=${p.assignedId}, ExistingLedgerStatus=${p.existingTicket ? (p.existingTicket.f ? p.existingTicket.f.payoutStatus : "Missing in Finance") : "Not yet logged"}, ExistingEscalation=${p.existingEsc ? p.existingEsc.escId : "None"}, EstDeduction=${p.estDeduction ?? "unknown"}.\nReturn JSON with exact keys: {"agent":string,"route":string,"amount":number|null,"intent":string,"urgency":"Critical"|"High"|"Normal","englishSummary":string,"reply":string}. Strictly preserve verified numbers/IDs.\nMessage: ${text}`,
+        `Extract structured JSON from this B2B travel refund message.\nKnown travel agents: ${knownAgentsList}\nUse 3-letter IATA route codes when cities are mentioned (e.g. Goa to Mumbai -> GOI-BOM, Delhi to Dubai -> DEL-DXB).\nVerified tracker context: Ticket=${p.assignedId}, ExistingLedgerStatus=${p.existingTicket ? (p.existingTicket.f ? p.existingTicket.f.payoutStatus : "Missing in Finance") : "Not yet logged"}, ExistingEscalation=${p.existingEsc ? p.existingEsc.escId : "None"}, EstDeduction=${p.estDeduction ?? "unknown"}.\nReturn JSON with exact keys: {"agent":string,"route":string,"amount":number|null,"intent":string,"urgency":"Critical"|"High"|"Normal","englishSummary":string,"reply":string}. Strictly preserve verified numbers/IDs.\nMessage: ${text}`,
         true
       );
       if (aiObj && typeof aiObj === "object") {
         if (aiObj.agent && p.agent === "(Unidentified — Review)") p.agent = aiObj.agent;
-        if (aiObj.route && p.route === "(Unspecified)") p.route = aiObj.route;
-        if (aiObj.amount && !p.amount) p.amount = Number(aiObj.amount);
+        if (aiObj.route && p.route === "(Unspecified)") p.route = String(aiObj.route).toUpperCase().trim();
+        if (aiObj.amount && !p.amount) {
+          const parsedAmt = Number(String(aiObj.amount).replace(/,/g, ""));
+          if (Number.isFinite(parsedAmt) && parsedAmt > 0) p.amount = parsedAmt;
+        }
+        if (p.route && p.route !== "(Unspecified)") {
+          p.isIntl = !DOMESTIC_ROUTES.has(p.route.toUpperCase());
+        }
+        p.estDeduction = (p.amount && p.isIntl !== null)
+          ? (p.isIntl ? Math.max(1500, Math.round((p.amount * 0.08) / 100) * 100) : 0)
+          : null;
+        p.needsManagerApproval = p.amount ? p.amount > 20000 : false;
         if (aiObj.intent) p.intent = aiObj.intent;
         if (aiObj.urgency) p.urgency = aiObj.urgency;
         if (aiObj.englishSummary) p.englishSummary = aiObj.englishSummary;
         if (aiObj.reply) p.reply = aiObj.reply;
-        engineUsed = `Groq ${backendAiStatus.model || "Llama 3.3 70B"} (Backend) + Policy Engine`;
+        engineUsed = `Groq ${backendAiStatus.model || "openai/gpt-oss-120b"} (Backend) + Policy Engine`;
       }
     }
     document.getElementById("intake-engine-tag").textContent = engineUsed;
