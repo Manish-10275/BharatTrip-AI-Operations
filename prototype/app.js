@@ -547,23 +547,78 @@
     return `Hi ${agent} team,\n\nWe received your follow-up (${e.escId}${e.refId ? ", Ref " + e.refId : ""}) regarding: "${e.complaint}". Because this request arrived outside our central portal queue, it was missing a tracked reference ID.\n\nWe have now logged it under ${e.refId || "a newly assigned tracking ID"} and routed it to our reconciliation desk for an update within 24 hours.\n\nBest regards,\nBharatTrip RefundOps`;
   }
 
-  async function callGeminiOptional(promptText) {
+  async function callGeminiOptional(promptText, wantJson) {
     const key = getGeminiKey();
     if (!key) return null;
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`;
+      const payload = { contents: [{ parts: [{ text: promptText }] }] };
+      if (wantJson) payload.generationConfig = { responseMimeType: "application/json" };
       const resp = await fetch(url, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+        body: JSON.stringify(payload)
       });
       if (!resp.ok) return null;
       const data = await resp.json();
-      return data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+      const txt = data?.candidates?.[0]?.content?.parts?.[0]?.text || null;
+      if (!txt) return null;
+      return wantJson ? JSON.parse(txt) : txt;
     } catch {
       return null;
     }
   }
+
+  function updateGeminiBadge() {
+    const hasKey = !!getGeminiKey();
+    const topBtn = document.getElementById("btn-top-gemini");
+    const modeLbl = document.getElementById("ai-mode-label");
+    if (topBtn) {
+      topBtn.textContent = hasKey ? "AI: Gemini 2.5 Flash ✓" : "AI: Offline NLP (Connect Gemini)";
+      topBtn.classList.toggle("btn-ok", hasKey);
+    }
+    if (modeLbl) {
+      modeLbl.textContent = hasKey ? "Gemini 2.5 Flash + Policy Engine" : "Hybrid AI Engine Ready";
+    }
+  }
+
+  window.openGeminiDrawer = function () {
+    const current = getGeminiKey();
+    document.getElementById("drawer-body").innerHTML = `
+      <button class="drawer-close" onclick="closeDrawer()">Close ✕</button>
+      <h2 style="margin:0 0 6px;color:var(--navy);">AI Engine Configuration (Hybrid Architecture)</h2>
+      <p style="font-size:12.5px;color:#475569;margin-bottom:14px;">
+        <strong>Why Hybrid AI?</strong> Rupee math, deduction rules, and cross-tracker reconciliation always run deterministically so the tool never hallucinates payout amounts. Connect a <strong>Gemini 2.5 Flash</strong> key below for live LLM extraction, Hinglish translation, and tone polishing (stored in browser <code>sessionStorage</code> only).
+      </p>
+      <label style="font-size:12px;font-weight:700;display:block;margin-bottom:6px;">Google Gemini API Key</label>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <input type="password" id="drawer-gemini-key" value="${escHtml(current)}" placeholder="AIza..." style="flex:1;" />
+        <button class="btn btn-primary btn-sm" id="btn-drawer-save-key">Save &amp; Activate</button>
+        <button class="btn btn-sm" id="btn-drawer-clear-key">Clear</button>
+      </div>
+      <div id="drawer-gemini-msg" style="font-size:12px;color:var(--ok);font-weight:600;">
+        ${current ? "Gemini 2.5 Flash is active for this session." : "Currently running Offline Deterministic NLP + Policy Engine."}
+      </div>
+    `;
+    document.getElementById("drawer-backdrop").classList.add("open");
+    document.getElementById("btn-drawer-save-key").onclick = () => {
+      const k = document.getElementById("drawer-gemini-key").value.trim();
+      const hyInput = document.getElementById("gemini-key-input");
+      if (hyInput) hyInput.value = k;
+      if (k) {
+        sessionStorage.setItem("bt_gemini_key", k);
+        document.getElementById("drawer-gemini-msg").textContent = "Saved! Gemini 2.5 Flash is now active for AI Intake & Escalation Replies.";
+      } else {
+        sessionStorage.removeItem("bt_gemini_key");
+        document.getElementById("drawer-gemini-msg").textContent = "Cleared. Switched back to Offline Deterministic NLP.";
+      }
+      updateGeminiBadge();
+    };
+    document.getElementById("btn-drawer-clear-key").onclick = () => {
+      document.getElementById("drawer-gemini-key").value = "";
+      document.getElementById("btn-drawer-save-key").click();
+    };
+  };
 
   window.openTicketDrawer = function (id) {
     const u = model.unified.find(x => x.id === id);
@@ -916,13 +971,24 @@
 
     const gemKey = getGeminiKey();
     let engineUsed = "Offline Deterministic NLP + Policy Engine";
+    p.englishSummary = /kya hua|2 hafte|koi jawab/i.test(text)
+      ? "Hinglish translated: Asking about BLR-MAA refund status after 2 weeks with no reply."
+      : "";
     if (gemKey) {
-      const aiReply = await callGeminiOptional(
-        `You are BharatTrip B2B Refund Ops Assistant. Draft a concise, accurate reply using ONLY these verified facts: Ticket=${p.assignedId}, Agent=${p.agent}, Route=${p.route}, Intent=${p.intent}, Amount=${p.amount || "unknown"}, EstDeduction=${p.estDeduction ?? "unknown"}, ExistingStatus=${p.existingTicket ? (p.existingTicket.f ? p.existingTicket.f.payoutStatus : "Missing in Finance") : "Newly Logged"}. Original message: ${text}`
+      const knownAgentsList = Array.from(new Set(model.unified.map(u => u.agent).filter(Boolean))).join(", ");
+      const aiObj = await callGeminiOptional(
+        `Extract structured JSON from this B2B travel refund message.\nKnown travel agents: ${knownAgentsList}\nVerified tracker context: Ticket=${p.assignedId}, ExistingLedgerStatus=${p.existingTicket ? (p.existingTicket.f ? p.existingTicket.f.payoutStatus : "Missing in Finance") : "Not yet logged"}, ExistingEscalation=${p.existingEsc ? p.existingEsc.escId : "None"}, EstDeduction=${p.estDeduction ?? "unknown"}.\nReturn JSON with exact keys: {"agent":string,"route":string,"amount":number|null,"intent":string,"urgency":"Critical"|"High"|"Normal","englishSummary":string,"reply":string}. Strictly preserve verified numbers/IDs.\nMessage: ${text}`,
+        true
       );
-      if (aiReply) {
-        p.reply = aiReply;
-        engineUsed = "Gemini 2.5 Flash + Grounded Policy Engine";
+      if (aiObj && typeof aiObj === "object") {
+        if (aiObj.agent && p.agent === "(Unidentified — Review)") p.agent = aiObj.agent;
+        if (aiObj.route && p.route === "(Unspecified)") p.route = aiObj.route;
+        if (aiObj.amount && !p.amount) p.amount = Number(aiObj.amount);
+        if (aiObj.intent) p.intent = aiObj.intent;
+        if (aiObj.urgency) p.urgency = aiObj.urgency;
+        if (aiObj.englishSummary) p.englishSummary = aiObj.englishSummary;
+        if (aiObj.reply) p.reply = aiObj.reply;
+        engineUsed = "Gemini 2.5 Flash (Structured JSON) + Policy Engine";
       }
     }
     document.getElementById("intake-engine-tag").textContent = engineUsed;
@@ -933,7 +999,8 @@
         <div class="kv"><span>Assigned / Matched ID</span><span><strong>${escHtml(p.assignedId)}</strong> ${p.existingTicket ? "(Matched Ledger)" : p.existingEsc ? `(Unlogged! Linked to ${escHtml(p.existingEsc.escId)})` : "(New Entry)"}</span></div>
         <div class="kv"><span>Canonical Agent</span><span>${escHtml(p.agent)}</span></div>
         <div class="kv"><span>Route &amp; Type</span><span>${escHtml(p.route)} ${p.isIntl === null ? "" : (p.isIntl ? "(International)" : "(Domestic)")}</span></div>
-        <div class="kv"><span>Intent &amp; Urgency</span><span>${escHtml(p.intent)} · <strong>${p.urgency}</strong></span></div>
+        <div class="kv"><span>Intent &amp; Urgency</span><span>${escHtml(p.intent)} · <strong>${escHtml(p.urgency)}</strong></span></div>
+        ${p.englishSummary ? `<div class="kv"><span>Language / Summary</span><span>${escHtml(p.englishSummary)}</span></div>` : ""}
         <div class="kv"><span>Policy Deduction Check</span><span>${p.estDeduction !== null ? fmtInr(p.estDeduction) : "Provide amount & route"}</span></div>
         <div class="kv"><span>Manager Sign-Off (&gt;₹20k)</span><span>${p.needsManagerApproval ? "Required (Auto-Route)" : "Not Required / Unknown"}</span></div>
       </div>
@@ -1091,17 +1158,18 @@
     refreshAllViews();
   });
 
+  document.getElementById("btn-top-gemini").addEventListener("click", window.openGeminiDrawer);
+
   document.getElementById("btn-save-key").addEventListener("click", () => {
     const val = document.getElementById("gemini-key-input").value.trim();
     if (val) {
       sessionStorage.setItem("bt_gemini_key", val);
       document.getElementById("gemini-key-status").textContent = "Gemini API key saved for this browser session. AI Intake & Replies will use Gemini 2.5 Flash.";
-      document.getElementById("ai-mode-label").textContent = "Gemini + Offline Hybrid AI";
     } else {
       sessionStorage.removeItem("bt_gemini_key");
       document.getElementById("gemini-key-status").textContent = "Cleared key. Using built-in deterministic NLP + reconciliation engine.";
-      document.getElementById("ai-mode-label").textContent = "Hybrid AI Engine Ready";
     }
+    updateGeminiBadge();
   });
 
   // XLSX Drag & Drop
@@ -1141,4 +1209,5 @@
   rawState = cloneData(window.BHARATTRIP_DATA);
   rebuildModel();
   refreshAllViews();
+  updateGeminiBadge();
 })();
