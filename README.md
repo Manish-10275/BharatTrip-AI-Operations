@@ -1,13 +1,14 @@
 # BharatTrip AI Operations Associate — Submission Package
 
 ## Live Links & How to Run (One-Line Note)
-- **Live Hosted GUI:** https://manish-10275.github.io/BharatTrip-AI-Operations/
+- **Live Hosted App (with Backend Groq AI):** https://bharattrip-ai-operations.vercel.app/
+- **GitHub Pages Mirror:** https://manish-10275.github.io/BharatTrip-AI-Operations/
 - **GitHub Repository:** https://github.com/Manish-10275/BharatTrip-AI-Operations
-- **Run Locally:** Double-click **`Launch_GUI.bat`** (opens as a desktop app in Microsoft Edge) or open **`prototype/index.html`** directly in any modern browser — no installation or server required.
+- **Run Locally:** Double-click **`Launch_GUI.bat`** (starts local PowerShell backend + opens Microsoft Edge App window at `http://localhost:8787`).
 
-## Hybrid AI Architecture (Zero Hallucination Risk + BYOK)
+## Hybrid AI Architecture (Zero Hallucination Risk + Server-Side Groq Key)
 - **Deterministic Core:** Cross-tracker reconciliation, international deduction math (`max(₹1,500, 8%)`), and `>₹20,000` sign-off detection run deterministically so the tool never hallucinates rupee figures.
-- **Gemini 2.5 Flash LLM Layer (Optional BYOK):** Click **`AI: Offline NLP (Connect Gemini)`** in the top header bar to paste a Gemini API key (stored in `sessionStorage` only—never committed to the public repo) for live structured JSON extraction, Hinglish translation, and reply polishing; falls back seamlessly to the built-in NLP + policy engine when no key is set.
+- **Backend Groq LLM Layer (`openai/gpt-oss-120b`):** `api/ai.js` (Vercel serverless) and `backend/server.ps1` (local) keep `GROQ_API_KEY` securely on the server—visitors get live structured JSON extraction, Hinglish translation, and reply tone polishing with **zero API key setup required** (with automatic offline NLP fallback if disconnected).
 
 ## Contents
 - **`BharatTrip_WriteUp.pdf`** — Concise 2-page PDF write-up (strictly under the 3-page limit) covering Problem Definition, Cross-Tracker Analysis, Operating Model & Trade-Offs, Prototype Overview, 30-Day Metrics, and Explicit Assumptions.
