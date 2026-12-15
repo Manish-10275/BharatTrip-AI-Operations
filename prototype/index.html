@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BharatTrip RefundOps AI — Reconciliation & Escalation Workbench</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo">BT</div>
+        <div>
+          <div class="brand-title">BharatTrip RefundOps</div>
+          <div class="brand-sub">AI Operations Workbench</div>
+        </div>
+      </div>
+
+      <div class="nav-section">Operations</div>
+      <button class="nav-btn active" data-view="dashboard">
+        <span>Command Center</span>
+        <span class="nav-badge" id="badge-total">749</span>
+      </button>
+      <button class="nav-btn" data-view="ledger">
+        <span>Reconciliation Ledger</span>
+        <span class="nav-badge warn" id="badge-anomalies">0</span>
+      </button>
+      <button class="nav-btn" data-view="escalations">
+        <span>Escalation Triage &amp; AI</span>
+        <span class="nav-badge danger" id="badge-open-esc">85</span>
+      </button>
+
+      <div class="nav-section">AI Automation</div>
+      <button class="nav-btn" data-view="intake">
+        <span>AI Informal Intake</span>
+        <span class="nav-badge">NLP</span>
+      </button>
+      <button class="nav-btn" data-view="hygiene">
+        <span>Data Hygiene &amp; Export</span>
+        <span class="nav-badge" id="badge-hygiene">0</span>
+      </button>
+
+      <div class="sidebar-footer">
+        <div class="ai-pill"><span class="dot"></span><span id="ai-mode-label">Hybrid AI Engine Ready</span></div>
+        <div>Snapshot: <strong>30 Jun 2026</strong></div>
+        <div>Window: 01 Feb – 30 Jun 2026</div>
+        <div style="margin-top:8px;">
+          <button class="btn btn-sm" id="btn-reset-sim" style="width:100%;justify-content:center;background:rgba(255,255,255,0.08);color:#e2e8f0;border-color:rgba(255,255,255,0.18);">Reset Simulation State</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1 id="page-title">Executive Command Center</h1>
+          <p id="page-subtitle">Cross-tracker reconciliation across Support, Finance &amp; Escalations (no new headcount)</p>
+        </div>
+        <div class="topbar-actions">
+          <span class="tag tag-accent" id="sync-status-pill">Reconciled 749 Unique Refunds</span>
+          <button class="btn btn-primary btn-sm" onclick="switchView('intake')">+ Parse Informal Request</button>
+          <button class="btn btn-sm" onclick="exportUnifiedCsv()">Export Clean Ledger CSV</button>
+        </div>
+      </header>
+
+      <div class="content">
+        <!-- VIEW 1: COMMAND CENTER -->
+        <section id="view-dashboard" class="view active">
+          <div class="kpi-grid" id="kpi-grid"></div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Flat Volume vs. May–June Escalation &amp; Phantom Closure Surge</h3>
+                  <p class="card-sub">Monthly unique Support requests stayed ~142–152/mo, while Escalations jumped 3.3x (23 → 75)</p>
+                </div>
+                <span class="tag tag-danger">Core Signal</span>
+              </div>
+              <div id="chart-monthly"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Why 85 Escalations Are Still Open (Root-Cause Split)</h3>
+                  <p class="card-sub">30/85 (35%) already have Finance 'Refund Done' (18 status-sync Zombies + 12 deduction disputes)</p>
+                </div>
+              </div>
+              <div id="chart-open-causes"></div>
+            </div>
+          </div>
+
+          <div class="grid-even">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Phantom Closures by Support Handler</h3>
+                  <p class="card-sub">Support marked Closed without Finance ever receiving the ticket (69 total = ₹10,80,700)</p>
+                </div>
+                <span class="tag tag-warn">Handoff Black Hole</span>
+              </div>
+              <div id="chart-handlers"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Discovered Unwritten Policy &amp; Bottleneck Rules</h3>
+                  <p class="card-sub">Inferred directly from Finance_Tracker behavior (no written policy existed)</p>
+                </div>
+                <span class="tag tag-purple">Forensic Rules</span>
+              </div>
+              <div id="policy-insights"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: RECONCILIATION LEDGER -->
+        <section id="view-ledger" class="view">
+          <div class="card">
+            <div class="toolbar">
+              <input type="text" id="ledger-search" placeholder="Search Ticket ID (e.g. RF-1713), Agent, Route, Handler..." style="min-width:270px;flex:1;" />
+              <select id="ledger-filter">
+                <option value="all">All Unique Refunds (749)</option>
+                <option value="phantom">Phantom Closures: Sup Closed, No Finance (69)</option>
+                <option value="zombie">Zombie Escalation: Fin Paid, Esc Open (30)</option>
+                <option value="closed_pending">Sup Closed while Fin Pending Payout (12)</option>
+                <option value="closed_declined">Sup Closed while Fin Declined (6)</option>
+                <option value="deduction">Has Deduction / Gross-Net Gap (81)</option>
+                <option value="pending">All Finance Pending Payout (58)</option>
+                <option value="fin_only">Off-Tracker: Finance Only, No Support (16)</option>
+                <option value="dup_fin">Duplicate Risk in Finance (9)</option>
+                <option value="dup_sup">Duplicate Rows in Support (22)</option>
+                <option value="clean">Clean Reconciled Matches</option>
+              </select>
+              <select id="ledger-month">
+                <option value="all">All Months</option>
+                <option value="2026-02">Feb 2026</option>
+                <option value="2026-03">Mar 2026</option>
+                <option value="2026-04">Apr 2026</option>
+                <option value="2026-05">May 2026</option>
+                <option value="2026-06">Jun 2026</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Ticket ID</th>
+                    <th>Agent &amp; Route</th>
+                    <th>Support State</th>
+                    <th>Finance State</th>
+                    <th>Gross / Paid / Ded</th>
+                    <th>Reconciliation Flag</th>
+                    <th>Escalation</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="ledger-tbody"></tbody>
+              </table>
+            </div>
+            <div class="pagination" id="ledger-pagination"></div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: ESCALATION TRIAGE & AI REPLIES -->
+        <section id="view-escalations" class="view">
+          <div class="callout ok" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+            <div>
+              <strong>Zero-Headcount Quick Win:</strong> <span id="zombie-banner-count">18</span> Open Escalations are pure status-sync "Zombies" (Finance already paid in full, no reply sent), plus 12 paid net with unexplained deductions.
+            </div>
+            <button class="btn btn-ok btn-sm" id="btn-batch-zombie">Auto-Resolve Status-Sync "Zombie" Escalations</button>
+          </div>
+
+          <div class="card">
+            <div class="toolbar">
+              <input type="text" id="esc-search" placeholder="Search ESC ID, Ticket Ref, Agent, Complaint..." style="min-width:240px;flex:1;" />
+              <select id="esc-status-filter">
+                <option value="Open">Open Only</option>
+                <option value="All">All Escalations (155)</option>
+                <option value="Resolved">Resolved Only</option>
+              </select>
+              <select id="esc-cause-filter">
+                <option value="all">All Root Causes</option>
+                <option value="ZOMBIE_PAID">Zombie (Finance Already Paid)</option>
+                <option value="PHANTOM_CLOSURE">Phantom Closure (Missing in Finance)</option>
+                <option value="UNLOGGED">Unlogged / No Ticket Ref</option>
+                <option value="FIN_PENDING">Stuck in Finance Pending Queue</option>
+                <option value="DEDUCTION_SURPRISE">Deduction / Short-Pay Dispute</option>
+                <option value="FIN_DECLINED">Declined Without Clear Reason</option>
+              </select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Esc ID</th>
+                    <th>Raised / Days</th>
+                    <th>Ref &amp; Agent</th>
+                    <th>Complaint</th>
+                    <th>AI Root Cause</th>
+                    <th>Truth (Sup vs Fin)</th>
+                    <th>Status</th>
+                    <th>AI Triage</th>
+                  </tr>
+                </thead>
+                <tbody id="esc-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: AI INFORMAL INTAKE -->
+        <section id="view-intake" class="view">
+          <div class="grid-even">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Informal Channel Intake Parser (Email / WhatsApp)</h3>
+                  <p class="card-sub">Stops off-tracker requests from disappearing. Supports English &amp; Hinglish.</p>
+                </div>
+                <span class="tag tag-accent" id="intake-engine-tag">Offline NLP + Policy Engine</span>
+              </div>
+
+              <div style="margin-bottom:10px;display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn btn-sm" onclick="loadIntakePreset('peak')">Brief: Peak Journeys Email (5 Jun)</button>
+                <button class="btn btn-sm" onclick="loadIntakePreset('nomad')">Brief: Nomad Hinglish WhatsApp (8 Jun)</button>
+                <button class="btn btn-sm" onclick="loadIntakePreset('internal')">Brief: Support Internal Note (11 Jun)</button>
+                <button class="btn btn-sm" onclick="loadIntakePreset('deduction')">Short-Pay Dispute (RF-1500)</button>
+              </div>
+
+              <div style="display:flex;gap:10px;margin-bottom:10px;">
+                <select id="intake-channel" style="width:150px;">
+                  <option value="Email">Channel: Email</option>
+                  <option value="WhatsApp">Channel: WhatsApp</option>
+                  <option value="Phone">Channel: Phone</option>
+                </select>
+                <input type="text" id="intake-amount" placeholder="Optional Amount INR (e.g. 24500)" style="flex:1;" />
+              </div>
+
+              <textarea id="intake-text" rows="6" style="width:100%;margin-bottom:10px;" placeholder="Paste raw WhatsApp message or Email here..."></textarea>
+
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button class="btn btn-primary" id="btn-run-intake">Analyze &amp; Match Against Trackers</button>
+                <button class="btn" id="btn-commit-intake" disabled>Log to Unified Ledger</button>
+              </div>
+              <div id="intake-commit-msg" style="margin-top:8px;font-size:12px;color:var(--ok);font-weight:600;"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">AI Extraction, Policy Check &amp; Auto-Reply</h3>
+                  <p class="card-sub">Structured ticket record + tracker match + grounded agent response</p>
+                </div>
+              </div>
+              <div id="intake-output">
+                <div class="callout">Choose a preset or paste an informal message and click <strong>Analyze &amp; Match Against Trackers</strong>.</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: DATA HYGIENE & EXPORT -->
+        <section id="view-hygiene" class="view">
+          <div class="grid-even">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Data Hygiene Scorecard</h3>
+                  <p class="card-sub">Exact structural defects detected in the raw Excel workbook &amp; auto-normalized</p>
+                </div>
+              </div>
+              <div id="hygiene-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">Live .xlsx Ingestion &amp; Optional Gemini API</h3>
+                  <p class="card-sub">Drop a new Excel extract to re-run reconciliation, or connect a Gemini API key</p>
+                </div>
+              </div>
+
+              <div class="dropzone" id="xlsx-dropzone">
+                <strong>Drop <code>.xlsx</code> workbook here</strong> or click to browse
+                <div style="font-size:11.5px;color:var(--text-soft);margin-top:4px;">Pure-JS OpenXML parser (runs locally in browser, zero server upload)</div>
+                <input type="file" id="xlsx-file-input" accept=".xlsx" style="display:none;" />
+              </div>
+              <div id="xlsx-upload-status" style="margin-top:8px;font-size:12px;font-weight:600;"></div>
+
+              <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
+
+              <label style="font-size:12px;font-weight:700;display:block;margin-bottom:5px;">Optional Gemini API Key (session-only, enhances Intake &amp; Reply drafting)</label>
+              <div style="display:flex;gap:8px;">
+                <input type="password" id="gemini-key-input" placeholder="AIza... (leave blank for offline deterministic AI)" style="flex:1;" />
+                <button class="btn btn-sm" id="btn-save-key">Save Key</button>
+              </div>
+              <div id="gemini-key-status" style="font-size:11.5px;color:var(--text-soft);margin-top:5px;">Using built-in deterministic NLP + reconciliation engine (100% offline &amp; grounded).</div>
+
+              <hr style="border:none;border-top:1px solid var(--border);margin:16px 0;" />
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" onclick="exportUnifiedCsv()">Download Unified Ledger (CSV)</button>
+                <button class="btn btn-sm" onclick="exportEscalationsCsv()">Download Triage Escalations (CSV)</button>
+                <button class="btn btn-sm" onclick="exportCleanJson()">Download Clean Normalized (JSON)</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- CASE DETAIL & AI TRIAGE DRAWER -->
+  <div class="drawer-backdrop" id="drawer-backdrop">
+    <div class="drawer" id="drawer-body"></div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="xlsx_lite.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
