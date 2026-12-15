@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>BharatTrip AI Operations Associate — Task Write-Up</title>
+<style>
+  @page { size: A4; margin: 9.5mm 12mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Calibri, Arial, sans-serif;
+    color: #0f172a;
+    font-size: 8.5pt;
+    line-height: 1.3;
+    margin: 0;
+    padding: 0;
+  }
+  .header {
+    border-bottom: 2.5px solid #1f3864;
+    padding-bottom: 6px;
+    margin-bottom: 9px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .header h1 { margin: 0; font-size: 15.5pt; color: #1f3864; letter-spacing: -0.01em; }
+  .header .sub { font-size: 8.8pt; color: #475569; margin-top: 2px; }
+  .header .meta { text-align: right; font-size: 8pt; color: #475569; }
+  h2 {
+    font-size: 10.5pt;
+    color: #1f3864;
+    border-left: 3.5px solid #2563eb;
+    padding-left: 7px;
+    margin: 8px 0 4px;
+    page-break-after: avoid;
+  }
+  h3 { font-size: 9.1pt; color: #1e293b; margin: 5px 0 2px; }
+  p { margin: 0 0 4px; }
+  ul { margin: 2px 0 5px 15px; padding: 0; }
+  li { margin-bottom: 1.8px; }
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin: 5px 0 7px;
+  }
+  .kpi {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-top: 3px solid #1f3864;
+    border-radius: 5px;
+    padding: 5px 7px;
+  }
+  .kpi.red { border-top-color: #dc2626; }
+  .kpi.amber { border-top-color: #d97706; }
+  .kpi.green { border-top-color: #059669; }
+  .kpi .lbl { font-size: 7.2pt; text-transform: uppercase; color: #475569; font-weight: 700; }
+  .kpi .val { font-size: 12pt; font-weight: 800; color: #0f172a; margin: 1px 0; }
+  .kpi .sub { font-size: 7.3pt; color: #475569; }
+
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 6px; font-size: 8.1pt; }
+  th { background: #1f3864; color: #fff; text-align: left; padding: 4px 6px; font-weight: 600; }
+  td { padding: 3.5px 6px; border-bottom: 1px solid #e2e8f0; vertical-align: top; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .box {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-left: 3.5px solid #2563eb;
+    border-radius: 4px;
+    padding: 6px 9px;
+    margin: 6px 0;
+    font-size: 8.5pt;
+  }
+  .box.warn { border-left-color: #d97706; background: #fffbeb; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .page-break { page-break-before: always; }
+  code { background: #f1f5f9; padding: 0.5px 3px; border-radius: 3px; font-size: 8pt; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>BharatTrip Refund Operations — Diagnosis, Architecture &amp; AI Plan</h1>
+    <div class="sub">AI Operations Associate Screening Write-Up · Dataset: 01 Feb – 30 Jun 2026 (749 Unique Refunds, 155 Escalations)</div>
+  </div>
+  <div class="meta">
+    <strong>Constraint:</strong> Zero Added Headcount<br/>
+    <strong>Prototype:</strong> <code>Launch_GUI.bat</code> / <code>prototype/index.html</code>
+  </div>
+</div>
+
+<div class="kpi-strip">
+  <div class="kpi red">
+    <div class="lbl">Escalation Surge</div>
+    <div class="val">23 → 75 / mo</div>
+    <div class="sub">3.3x Mar→Jun on flat volume (~147/mo)</div>
+  </div>
+  <div class="kpi red">
+    <div class="lbl">Phantom Closures</div>
+    <div class="val">69 (₹10.81L)</div>
+    <div class="sub">Support Closed, zero Finance record</div>
+  </div>
+  <div class="kpi green">
+    <div class="lbl">"Zombie" Open Esc.</div>
+    <div class="val">30 / 85 (35%)</div>
+    <div class="sub">Already paid in Finance, never closed</div>
+  </div>
+  <div class="kpi amber">
+    <div class="lbl">June Pending Backlog</div>
+    <div class="val">58 (₹9.81L)</div>
+    <div class="sub">Stuck on &gt;₹20k sign-off &amp; ded. holds</div>
+  </div>
+</div>
+
+<h2>1. Defining the Problem: What Is Actually Going Wrong?</h2>
+<p>Escalations are not rising because BharatTrip is processing more refunds—monthly Support volume stayed flat at <strong>142–152 unique tickets/month</strong>. Escalations surged because <strong>two unlinked spreadsheets, an uncommunicated May policy change, and informal messaging channels collided</strong>, breaking trust between Support, Finance, and travel agents:</p>
+<ul>
+  <li><strong>Premature "Phantom Closures" (Handoff Black Hole):</strong> Support agents mark tickets <code>Closed</code> (<em>"refund given"</em>, <em>"done"</em>) with no proof that Finance received or paid them. Between May and June, <strong>56 tickets</strong> vanished in handoff (up from 3–6/mo in Feb–Apr), leaving 69 closed Support tickets worth <strong>₹10,80,700</strong> completely absent from <code>Finance_Tracker</code>.</li>
+  <li><strong>Silent May Deduction Policy Change:</strong> Starting 03 May 2026, Finance began deducting an unwritten cancellation fee (~8%, min ₹1,500) on international routes, while Support kept quoting 100% gross amounts—sparking immediate short-payment disputes.</li>
+  <li><strong>No Closed-Loop Status Sync:</strong> Finance never notifies Support or agents when payouts settle or decline. As a result, <strong>30 of 85 currently Open Escalations (35.3%) are "zombies"</strong> where Finance has <em>already paid the money</em> (some open 64–117 days!).</li>
+  <li><strong>Off-Tracker Informal Intake &amp; Approval Bottleneck:</strong> Unlogged Email/WhatsApp requests (especially Hinglish/informal follow-ups) drop without ticket IDs, while an unwritten <strong>&gt;₹20,000 manager sign-off rule</strong> choked June payouts as approver capacity fell.</li>
+</ul>
+
+<h2>2. Data Analysis &amp; Cross-Tracker Reconciliation</h2>
+<p>After normalizing malformed IDs (29 per sheet), 193+ hand-typed text dates, 56/63 agent spelling variants into 22 canonical agencies, and removing duplicate rows (22 in Support, 9 in Finance), the data reconciles to <strong>749 unique refunds</strong> (733 Support + 16 Finance-only):</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Month (2026)</th>
+      <th class="num">Unique Sup. Req</th>
+      <th class="num">Sup. Closed (No Fin.)</th>
+      <th class="num">Fin. Deductions (&gt;₹0)</th>
+      <th class="num">Fin. Pending (End Jun)</th>
+      <th class="num">Avg E2E TAT</th>
+      <th class="num">Escalations Raised (Open)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td>February</td><td class="num">144</td><td class="num">4 (2.8%)</td><td class="num">0</td><td class="num">0</td><td class="num">5.32 d</td><td class="num">N/A (log started 1 Mar)</td></tr>
+    <tr><td>March</td><td class="num">152</td><td class="num">3 (2.0%)</td><td class="num">0</td><td class="num">0</td><td class="num">5.36 d</td><td class="num">23 (2 open)</td></tr>
+    <tr><td>April</td><td class="num">147</td><td class="num">6 (4.1%)</td><td class="num">0</td><td class="num">0</td><td class="num">5.20 d</td><td class="num">26 (4 open)</td></tr>
+    <tr><td><strong>May</strong></td><td class="num">148</td><td class="num"><strong>26 (17.6%)</strong></td><td class="num"><strong>41 (₹74,300)</strong></td><td class="num">0</td><td class="num"><strong>9.26 d</strong></td><td class="num"><strong>31 (15 open)</strong></td></tr>
+    <tr><td><strong>June</strong></td><td class="num">142</td><td class="num"><strong>30 (21.1%)</strong></td><td class="num"><strong>40 (₹72,400)</strong></td><td class="num"><strong>58</strong></td><td class="num"><strong>7.58+ d</strong></td><td class="num"><strong>75 (64 open)</strong></td></tr>
+  </tbody>
+</table>
+
+<div class="two-col">
+  <div>
+    <h3>Where the Trackers Agree, Disagree &amp; Fall Silent</h3>
+    <ul>
+      <li><strong>Clean Agreement (597):</strong> 570 <code>Closed → Refund Done</code> + 27 <code>Not Eligible → Declined</code>.</li>
+      <li><strong>Support Closed, Finance Missing (69 / ₹10.81L):</strong> 81% occurred in May–Jun. One handler, <strong>Rakesh N.</strong>, accounts for <strong>30/69 (43.5%)</strong>—closing 12/30 in May and 11/33 in June without Finance handoff (Vikram T. 13, Priya S. 10).</li>
+      <li><strong>Support Closed, Finance Still Acting (18):</strong> 12 marked <code>Closed</code> while Finance is <code>Pending Payout</code>; 6 marked <code>Closed</code> (<em>"informed agent"</em>) while Finance <code>Declined</code> them.</li>
+      <li><strong>Off-Tracker Silence (16 Fin-only + 22 Open Esc):</strong> 16 tickets paid/queued by Finance never entered Support. 19 Escalations lack a valid RF-ID and 10 cite refs absent from both sheets (e.g., <code>RF-1098</code>, <code>RF-1099</code>); June ignored-email/WhatsApp complaints spiked from 1 to 15.</li>
+      <li><strong>Duplicate &amp; Hygiene Risk:</strong> 9 Finance duplicates represent <strong>₹2,04,600</strong> potential double-payout risk (two explicitly flagged <code>duplicate check pending</code>); 7 of 22 Support duplicates show ₹500–₹1,000 amount conflicts.</li>
+    </ul>
+  </div>
+  <div>
+    <h3>Root-Cause Attribution of 85 Open Escalations</h3>
+    <ul>
+      <li><strong>30 (35.3%) — Already Paid in Finance:</strong> Finance status is <code>Refund Done</code>—<strong>18</strong> pure status-sync "Zombies" where agents were never told (e.g., <code>ESC-503</code> 117d, <code>ESC-519</code> 102d) + <strong>12</strong> short-pay/two-figure disputes where Finance paid net of deduction.</li>
+      <li><strong>22 (25.9%) — Unlogged / No Ref:</strong> Informal Email/WhatsApp requests ignored or unlogged.</li>
+      <li><strong>19 (22.4%) — Phantom Closures:</strong> Support closed, Finance has zero record.</li>
+      <li><strong>12 (14.1%) — Finance Pending Backlog:</strong> 58 June payouts stuck across <em>supplier hold</em> (14), <em>hold - amount mismatch</em> (14), <em>awaiting approval</em> (13), <em>in queue</em> (10), <em>manager sign-off</em> (7).</li>
+      <li><strong>2 (2.4%) — Silent Declines:</strong> Declined in Finance without an agent-facing policy reason.</li>
+    </ul>
+    <div class="box">
+      <strong>Inferred Finance Rules:</strong> (1) <strong>Deduction:</strong> <code>max(₹1,500, 8%)</code> applied starting 03 May on International sectors only (81 rows, ₹1,46,700; Domestic = ₹0), driving 19 May–Jun short-pay/two-figure escalations (0 in Mar–Apr). (2) <strong>Approval Gate:</strong> 100% of completed payouts &gt;₹20,000 gross (min ₹20,100) required sign-off by N. Iyer (101), S. Bhatt (45), or R. Menon (9); monthly approvals dropped from 41–51 (Mar–Apr) to 17–18 (May–Jun).
+    </div>
+  </div>
+</div>
+
+<p><strong>What I Would Validate With More Time/Access:</strong> (1) Bank statements for the 9 duplicate Finance IDs (₹2.05L) to confirm if double payouts occurred or were just re-typed rows; (2) Why Rakesh N.'s handoff failures jumped to ~37% in May–Jun (broken macro, misread workflow, or SLA pressure); (3) Why only ~52% of May–Jun international refunds had the 8% fee (fare-rule vs ad-hoc); (4) Whether approver R. Menon was away in May; (5) Shared inbox/WhatsApp logs to recover the 10 unlogged escalation refs.</p>
+
+<div class="page-break"></div>
+
+<h2>3. Proposed Solution (Zero Added Headcount)</h2>
+<p>Adding people to chase two broken sheets only scales chaos. BharatTrip needs a <strong>single, status-locked Refund Ledger</strong> paired with lightweight AI intake and automated notifications.</p>
+
+<h3>Single Source of Truth &amp; Team Sync</h3>
+<ul>
+  <li><strong>One Shared Ledger (Strict State Machine):</strong> Replace independent Support and Finance sheets with a single unified table keyed by unique <code>RF-XXXX</code> (enforcing ISO dates, canonical agent dropdowns, and duplicate-ID blocking).</li>
+  <li><strong>Clear Ownership Split:</strong> <strong>Support owns Intake &amp; Comms</strong> (logging requests, eligibility pre-check, explaining declines/deductions). <strong>Finance owns Payouts &amp; Deductions</strong> (calculating net payout, manager sign-off, bank transfer).</li>
+  <li><strong>Lock Premature Closures:</strong> Support <em>cannot</em> set status to <code>Closed</code> manually. Support advances tickets to <code>Ready for Finance</code>; only Finance setting <code>Refund Done</code> (with UTR/date) or <code>Declined</code> (with mandatory reason code) transitions the ticket to <code>Closed</code>—and automatically triggers an agent notification.</li>
+</ul>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width:20%;">Workflow Step</th>
+      <th style="width:32%;">Automate (AI / Deterministic Rules)</th>
+      <th style="width:24%;">Keep Deliberately Manual</th>
+      <th style="width:24%;">Explicit Trade-Off &amp; Rationale</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1. Intake &amp; Deduplication</strong></td>
+      <td>AI Email/WhatsApp parser (supports Hinglish) extracts Agent, Route, Amount, Intent, checks existing RF-IDs, assigns <code>RF-XXXX</code>, and sends instant auto-ack with ETA.</td>
+      <td>Ambiguous multi-booking threads or missing PNR verification (~10% edge cases).</td>
+      <td>Eliminates ignored messages without forcing agents off WhatsApp overnight; prevents double-logging.</td>
+    </tr>
+    <tr>
+      <td><strong>2. Policy &amp; Deduction Calc</strong></td>
+      <td>Deterministic calculator pre-fills <code>max(₹1,500, 8%)</code> for International routes &amp; ₹0 for Domestic at intake so Support quotes the net amount upfront.</td>
+      <td>Commercial fee waivers / goodwill exceptions for VIP agencies.</td>
+      <td>Kills "two different figures" &amp; short-pay holds immediately; avoids AI hallucinating policy rules.</td>
+    </tr>
+    <tr>
+      <td><strong>3. Approval &amp; Payout Execution</strong></td>
+      <td>Auto-route tickets &gt;<strong>₹30,000</strong> (raised from ₹20,000) to manager Slack/email queue with 24h SLA reminder; auto-flag duplicate RF-IDs.</td>
+      <td>Bank/NEFT/wallet payout release, supplier credit check, and &gt;₹30k sign-off.</td>
+      <td>Raising gate ₹20k→₹30k removes <strong>74.2%</strong> (115/155) of routine sign-offs while keeping top-25.8% high-value risk human.</td>
+    </tr>
+    <tr>
+      <td><strong>4. Agent Updates &amp; Triage</strong></td>
+      <td>Webhook/trigger sends grounded payout/decline breakdown on Finance update; AI drafts grounded replies for remaining open escalations.</td>
+      <td>Outbound phone calls for high-friction disputes or declined high-value claims.</td>
+      <td>Wipes out the 35% "zombie" backlog automatically; saves human time for nuanced relationship repair.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h2>4. Working AI Prototype (Included)</h2>
+<p>Built <strong>BharatTrip RefundOps AI</strong>, a zero-install interactive desktop/web workbench (runs locally via <code>Launch_GUI.bat</code> or <code>prototype/index.html</code>) implementing the reconciliation engine, root-cause classifier, live <code>.xlsx</code> parser, and an <strong>AI Informal Intake &amp; Grounded Reply Workbench</strong> (offline deterministic/NLP engine + optional Gemini 2.5 Flash enhancement). <em>Run note: double-click <code>Launch_GUI.bat</code> (or open <code>prototype/index.html</code> in any browser).</em></p>
+
+<h2>5. Measuring Success (After 30 Days)</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Metric</th>
+      <th>What It Measures</th>
+      <th>June 2026 Baseline</th>
+      <th>30-Day Target (Good Result)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>1. Open Escalation Backlog &amp; Rate</strong></td>
+      <td><code>Open Escalations</code> count &amp; escalations raised as % of monthly refund requests.</td>
+      <td><strong>85 Open</strong> (75 raised in Jun = <strong>52.8%</strong> of monthly volume).</td>
+      <td><strong>&lt;15 Open</strong> (&lt;10% escalation rate; Day-1 drop of -21% to -35% by closing 18 status-sync zombies &amp; 12 paid-net disputes).</td>
+    </tr>
+    <tr>
+      <td><strong>2. Cross-Tracker Sync Defect Rate</strong></td>
+      <td>% of tickets with Phantom Closures, unlogged refs, or gross-vs-net mismatches (+ median E2E TAT).</td>
+      <td><strong>21.1%</strong> phantom closures in Jun (30/142) + 9.26 d May E2E TAT.</td>
+      <td><strong>&lt;1%</strong> sync defects (enforced by state machine) &amp; E2E TAT restored to <strong>≤5.5 days</strong>.</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="box warn">
+  <strong>Key Assumptions Recorded:</strong> (1) Where Support/Finance rows were duplicated with identical or revised amounts, the latest/<code>revised</code> row reflects final state (22 Support &amp; 9 Finance duplicate IDs audited separately for exposure). (2) <code>Approved By</code> threshold (&gt;₹20,000 gross) and International cancellation fee (<code>max(₹1,500, 8%)</code> from 03 May) were inferred from empirical distributions in <code>Finance_Tracker</code> since no written policy exists. (3) Escalation baseline uses March–June data since the Escalations log started 01 March 2026. (4) Snapshot date is 30 June 2026; two 01-07-2026 <code>Processed On</code> entries were treated as post-cutoff batch timestamps.
+</div>
+
+</body>
+</html>
